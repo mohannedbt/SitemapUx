@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree test MédiaCité</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, clear test instrument, French
+   IDEA a library index card: each task is a fiche, the tree is a card catalogue drawer
+   PICTURE the live tree itself, large, under the task fiche
+   COLOUR  paper white, deep library green #1f4d3f, brass accent #c8892b
+   TYPE Fraunces for titles, Instrument Sans for everything else; LAYOUT single centred column */
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#141a17);--card:light-dark(#ffffff,#1d2521);--ink:light-dark(#1b1f1d,#e9ece8);--mute:light-dark(#5d6661,#a3ada7);--line:light-dark(#dcd8cf,#334039);--g:light-dark(#1f4d3f,#7cc4a8);--gs:light-dark(#e3eee9,#20352d);--acc:#c8892b;--bad:light-dark(#b3412e,#ff8d79)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:clamp(22px,3.4vw,28px)}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 64px}
+button{font:inherit;cursor:pointer;border-radius:10px;min-height:44px;padding:0 18px;border:1.5px solid var(--g);background:var(--g);color:light-dark(#fff,#0e1512);font-weight:600}
+button.ghost{background:transparent;color:var(--g)}button:focus-visible,input:focus-visible,.node:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.muted{color:var(--mute)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<style>
+.top{border-bottom:1px solid var(--line);background:var(--card)}
+.top .wrap{padding-top:14px;padding-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-family:Fraunces,serif;font-size:20px;color:var(--g)}
+.tabs{display:flex;gap:6px}.tabs button{min-height:38px;padding:0 14px;font-size:15px}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand">MédiaCité · Tree test</div>
+  <nav class="tabs"><button id="tabTest" class="ghost" type="button">Passer le test</button><button id="tabRes" class="ghost" type="button">Résultats</button></nav>
+</div></header>
+
+<style>
+.fiche{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(0,0,0,.25);position:relative}
+.fiche::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:5px;border-radius:0 4px 4px 0;background:var(--acc)}
+.steps{margin:14px 0 22px;padding-left:20px}.steps li{margin:4px 0}
+.prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 18px}.prog i{display:block;height:100%;background:var(--g);transition:width .3s}
+.task{font-size:clamp(18px,2.6vw,21px);font-weight:500;margin:6px 0 0}
+.tree{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.node{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-radius:9px;min-height:46px;padding:0 12px;font-weight:500}
+.node:hover{background:var(--gs)}
+.node .ic{width:18px;flex:none;color:var(--g);font-weight:700;text-align:center}
+.node.cat{font-weight:600}.node.open{background:var(--gs);color:var(--g)}
+.node.sel{background:var(--g);color:light-dark(#fff,#0e1512)}.node.sel .ic{color:inherit}
+.kids{margin-left:22px;border-left:2px solid var(--line);padding-left:6px}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:16px}
+</style>
+<main id="viewTest" class="wrap"></main>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0 24px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.kpi b{display:block;font-family:Fraunces,serif;font-size:30px;color:var(--g);line-height:1.1}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.meter{height:8px;border-radius:6px;background:var(--line);margin-top:6px;overflow:hidden}.meter i{display:block;height:100%}
+.lvbar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--line);margin:6px 0 3px}.lvbar i{display:block;height:100%}
+.ok{color:var(--g);font-weight:600}.ko{color:var(--bad);font-weight:600}
+details{margin-top:22px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}.note{font-size:14px;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;color:var(--mute)}.stack td.n{text-align:start}}
+</style>
+<main id="viewRes" class="wrap" hidden></main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const TREE=[
+ {n:"Catalogue",c:["Rechercher un document","Nouveautés","Livres pour enfants","Presse en ligne","Suggérer un achat"]},
+ {n:"Emprunts et mon compte",c:["Mes prêts en cours","Emprunter une liseuse","Emprunter un jeu vidéo","Règlement du prêt"]},
+ {n:"Inscription et tarifs",c:["S'inscrire","Tarifs d'abonnement","Renouveler son abonnement"]},
+ {n:"Agenda et ateliers",c:["Agenda des événements","Expositions","Ateliers enfants","Heure du conte","Espace parents","Cours en ligne"]},
+ {n:"Services sur place",c:["Wi-Fi","Photocopie et impression","Impression 3D","Réserver une salle de travail"]},
+ {n:"Infos pratiques",c:["Horaires","Plan d'accès","Fermetures exceptionnelles","Contact et FAQ"]},
+ {n:"La médiathèque",c:["Équipe et histoire","Blog","Offres d'emploi"]}
+];
+const TASKS=[
+ {id:"T1",t:"Vous avez entendu parler d'un roman et voulez le mettre de côté pour le récupérer samedi.",a:["Catalogue","Rechercher un document"]},
+ {id:"T2",t:"Vous n'avez pas fini votre livre et la date de retour est demain. Vous voulez le garder plus longtemps.",a:["Emprunts et mon compte","Mes prêts en cours"]},
+ {id:"T3",t:"Vous voulez savoir si vous pouvez venir mardi à 19h.",a:["Infos pratiques","Horaires"]},
+ {id:"T4",t:"Votre fille de 6 ans adore qu'on lui raconte des histoires. Vous cherchez une séance pour elle.",a:["Agenda et ateliers","Heure du conte"]},
+ {id:"T5",t:"Vous voulez inscrire votre fils à l'atelier BD des vacances.",a:["Agenda et ateliers","Ateliers enfants"]},
+ {id:"T6",t:"Vous voulez savoir ce qui se passe si vous rendez un livre en retard.",a:["Emprunts et mon compte","Règlement du prêt"]},
+ {id:"T7",t:"Vous voulez voir quels livres sont arrivés ce mois-ci.",a:["Catalogue","Nouveautés"]},
+ {id:"T8",t:"Vous devez imprimer un document pour un rendez-vous.",a:["Services sur place","Photocopie et impression"]}
+];
+const KEY="mediacite-treetest-v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return memo}}
+let memo=[];
+function save(list){memo=list;try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1800)}
+async function copy(txt){try{await navigator.clipboard.writeText(txt);toast("Copié")}catch(e){toast("Copie refusée : sélectionnez le texte à la main")}}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let S=null; // session
+const CFG=window.TREETEST_CONFIG||{};
+const API=(CFG.APPS_SCRIPT_URL||"").trim();
+const PKEY="mediacite-treetest-pending";
+function pending(){try{return JSON.parse(localStorage.getItem(PKEY)||"[]")}catch(e){return []}}
+function setPending(l){try{localStorage.setItem(PKEY,JSON.stringify(l))}catch(e){}}
+async function post(sess){
+  // text/plain = "simple" request: no CORS preflight, works with Apps Script
+  const body=JSON.stringify({action:"save",session:{sid:sess.sid,p:sess.p,date:sess.date,res:sess.res}});
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body});const j=await r.json();return !!j.ok}
+  catch(e){try{await fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body});return true}catch(e2){return false}}
+}
+async function send(sess){
+  if(!API)return "off";
+  const ok=await post(sess);
+  if(!ok){const l=pending();l.push(sess);setPending(l)}
+  return ok?"ok":"queued";
+}
+async function flushPending(){
+  if(!API)return;const l=pending();if(!l.length)return;const keep=[];
+  for(const s of l){if(!(await post(s)))keep.push(s)}setPending(keep);
+}
+async function fetchRemote(key){
+  const r=await fetch(API+(API.includes("?")?"&":"?")+"action=list&key="+encodeURIComponent(key));
+  const j=await r.json();if(!j.ok)throw new Error(j.error||"Refusé");
+  const by={};
+  for(const row of j.rows){const sid=row.sid;(by[sid]=by[sid]||{sid,p:row.participant,date:row.date,res:[]}).res.push({id:row.task,success:row.success===true||row.success==="TRUE"||row.success==="Succès",direct:row.direct===true||row.direct==="TRUE"||row.direct==="Direct",abandon:row.answer==="Je ne sais pas",first:row.first_click,answer:row.answer,path:row.path,sec:+row.seconds||0,clicks:+row.clicks||0,back:+row.back||0,wrong:+row.wrong||0,selChanges:+row.answer_changes||0})}
+  return Object.values(by);
+}
+let SOURCE="local",REMOTE=null;
+function show(v){$("#viewTest").hidden=v!=="test";$("#viewRes").hidden=v!=="res";$("#tabTest").style.background=v==="test"?"var(--gs)":"";$("#tabRes").style.background=v==="res"?"var(--gs)":"";if(v==="res")renderRes()}
+$("#tabTest").onclick=()=>{show("test");if(!S)renderIntro()};
+$("#tabRes").onclick=()=>show("res");
+
+function renderIntro(){
+  $("#viewTest").innerHTML=`<div class="fiche">
+  <h1>Retrouver l'information sur le site de la médiathèque</h1>
+  <p class="muted">Test d'arborescence (tree testing) · ${TASKS.length} tâches · environ 5 minutes</p>
+  <ol class="steps">
+   <li>Vous allez lire une situation de la vie courante.</li>
+   <li>Ouvrez les rubriques du menu pour trouver où vous chercheriez la réponse. Vous pouvez revenir en arrière.</li>
+   <li>Cliquez sur la page choisie puis sur « Je chercherais ici ».</li>
+   <li>Il n'y a pas de bonne ou de mauvaise réponse : c'est le site qu'on teste, pas vous.</li>
+  </ol>
+  <label for="pname"><b>Prénom ou code du participant</b></label>
+  <div class="row" style="margin-top:6px"><input id="pname" type="text" placeholder="ex. P1, Sarah…" autocomplete="off" style="flex:1 1 220px"><button id="go" type="button">Commencer le test</button></div>
+  </div>`;
+  $("#go").onclick=()=>{const p=$("#pname").value.trim()||("P"+(load().length+1));S={sid:Date.now().toString(36)+Math.random().toString(36).slice(2,7),p,order:shuffle(TASKS),i:0,res:[],date:new Date().toLocaleString("fr-FR")};startTask()};
+  $("#pname").onkeydown=e=>{if(e.key==="Enter")$("#go").click()};
+}
+function startTask(){S.cur={open:null,opens:[],sel:null,clicks:0,selChanges:0,t0:Date.now()};renderTask()}
+// Struggle level from behaviour
+function level(r){
+  if(!r.success)return r.abandon?"Abandon":"Échec";
+  if(r.wrong>=2||r.sec>45||r.back>=3)return "Difficile";
+  if(!r.direct||r.sec>20||r.selChanges>=2)return "Hésitation";
+  return "Facile";
+}
+function score(r){ // 0 = no effort, 100 = gave up
+  if(!r.success)return 100;
+  return Math.min(90,r.wrong*20+r.back*8+Math.max(0,r.sec-10)*0.8+Math.max(0,r.selChanges-1)*8)|0;
+}
+const LV=["Facile","Hésitation","Difficile","Échec","Abandon"];
+const LVC={"Facile":"var(--g)","Hésitation":"var(--acc)","Difficile":"#d9662f","Échec":"var(--bad)","Abandon":"var(--bad)"};
+function renderTask(){
+  const T=S.order[S.i],c=S.cur;
+  const tree=TREE.map((cat,ci)=>{const o=c.open===ci;
+    return `<button class="node cat${o?" open":""}" data-c="${ci}" type="button" aria-expanded="${o}"><span class="ic">${o?"−":"+"}</span>${esc(cat.n)}</button>`+
+    (o?`<div class="kids">${cat.c.map((k,ki)=>`<button class="node${c.sel&&c.sel[0]===ci&&c.sel[1]===ki?" sel":""}" data-c="${ci}" data-k="${ki}" type="button"><span class="ic">•</span>${esc(k)}</button>`).join("")}</div>`:"")}).join("");
+  $("#viewTest").innerHTML=`<p class="muted" style="margin:0">Tâche ${S.i+1} sur ${S.order.length} · ${esc(S.p)}</p>
+  <div class="prog"><i style="width:${S.i/S.order.length*100}%"></i></div>
+  <div class="fiche"><span class="muted">Situation</span><p class="task">${esc(T.t)}</p></div>
+  <div class="tree" role="tree">${tree}</div>
+  <div class="bar"><button id="skip" class="ghost" type="button">Je ne sais pas</button><button id="ok" type="button" ${c.sel?"":"disabled"}>Je chercherais ici</button></div>`;
+  document.querySelectorAll(".node").forEach(b=>b.onclick=()=>{
+    const ci=+b.dataset.c;c.clicks++;
+    if(b.dataset.k===undefined){if(c.open!==ci)c.opens.push(TREE[ci].n);c.open=c.open===ci?null:ci;c.sel=null}
+    else{c.sel=[ci,+b.dataset.k];c.selChanges++}
+    renderTask();const f=document.querySelector(`.node[data-c="${ci}"]${b.dataset.k!==undefined?`[data-k="${b.dataset.k}"]`:":not([data-k])"}`);f&&f.focus();
+  });
+  $("#skip").onclick=()=>finish(null);$("#ok").onclick=()=>finish(c.sel);
+}
+function finish(sel){
+  const T=S.order[S.i],c=S.cur;
+  const ans=sel?[TREE[sel[0]].n,TREE[sel[0]].c[sel[1]]]:null;
+  const success=!!ans&&ans[0]===T.a[0]&&ans[1]===T.a[1];
+  const uniq=[...new Set(c.opens)];
+  const direct=success&&uniq.length===1;
+  const wrong=uniq.filter(n=>n!==T.a[0]).length;
+  const r={id:T.id,success,direct,abandon:!sel,first:c.opens[0]||"(aucun)",answer:ans?ans.join(" > "):"Je ne sais pas",path:c.opens.join(" → "),sec:Math.round((Date.now()-c.t0)/1000),clicks:c.clicks+1,back:Math.max(0,c.opens.length-1),wrong,selChanges:c.selChanges};
+  r.level=level(r);r.score=score(r);
+  S.res.push(r);
+  S.i++;
+  if(S.i<S.order.length)startTask();else done();
+}
+const HEAD="Participant\tTâche\tRésultat\tDirect\tPremier clic\tRéponse\tTemps (s)\tClics\tRetours en arrière\tMauvaises rubriques\tChangements de réponse\tNiveau\tScore de difficulté";
+function fix(r){if(r.level===undefined){r.clicks=r.clicks||0;r.back=r.back||0;r.wrong=r.wrong||0;r.selChanges=r.selChanges||1;r.level=level(r);r.score=score(r)}return r}
+function sessionText(s){return s.res.map(fix).slice().sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})).map(r=>`${s.p}\t${r.id}\t${r.success?"Succès":"Échec"}\t${r.direct?"Direct":r.success?"Indirect":"-"}\t${r.first}\t${r.answer}\t${r.sec}\t${r.clicks}\t${r.back}\t${r.wrong}\t${r.selChanges}\t${r.level}\t${r.score}`).join("\n")}
+function done(){
+  const list=load();list.push({sid:S.sid,p:S.p,date:S.date,res:S.res});save(list);
+  const sess=S;setTimeout(async()=>{const st=$("#sendState");if(!st)return;const r=await send(sess);st.textContent=r==="ok"?"✓ Résultats envoyés. Merci !":r==="queued"?"Connexion impossible : les résultats seront renvoyés automatiquement à la prochaine ouverture. Vous pouvez aussi les copier.":"";st.style.color=r==="ok"?"var(--g)":"var(--acc)"},0);
+  const ok=S.res.filter(r=>r.success).length;
+  const txt=HEAD+"\n"+sessionText(S);
+  $("#viewTest").innerHTML=`<div class="fiche"><h1>Merci !</h1><p>Le test est terminé. Vos réponses ont été enregistrées sur cet appareil.</p>
+  <p id="sendState" class="muted" style="font-weight:600">${API?"Envoi des résultats…":""}</p>
+  ${API?"":`<p class="muted">Si vous avez passé le test sur votre propre appareil, copiez vos résultats et envoyez-les à la personne qui vous a invité.</p>`}
+  <div class="row"><button id="cp" type="button">Copier mes résultats</button><button id="again" class="ghost" type="button">Nouveau participant</button></div>
+  <details><summary>Voir mes réponses (${ok}/${S.res.length} trouvées)</summary><pre class="scroll" style="font-size:13px;white-space:pre">${esc(txt)}</pre></details></div>`;
+  $("#cp").onclick=()=>copy(txt);$("#again").onclick=()=>{S=null;renderIntro()};
+}
+
+function lvBar(rs){const n=rs.length||1;return `<div class="lvbar">${LV.map(l=>{const k=rs.filter(r=>r.level===l).length;return k?`<i style="width:${k/n*100}%;background:${LVC[l]}" title="${l} : ${k}"></i>`:""}).join("")}</div><div class="muted" style="font-size:12px">${LV.map(l=>{const k=rs.filter(r=>r.level===l).length;return k?`${l} ${k}`:""}).filter(Boolean).join(" · ")}</div>`}
+function verdict(avg){return avg<20?["Facile","var(--g)"]:avg<45?["Quelques hésitations","var(--acc)"]:avg<70?["Difficile","#d9662f"]:["Très difficile","var(--bad)"]}
+function sourceBar(){
+  if(!API)return "";
+  let k="";try{k=localStorage.getItem("mediacite-treetest-key")||""}catch(e){}
+  return `<div class="fiche" style="margin-bottom:20px"><b>Source des résultats</b>
+  <p class="muted" style="margin:4px 0 10px">${SOURCE==="remote"?"Tous les participants (Google Sheets)":"Seulement les tests passés sur cet appareil"}</p>
+  <div class="row"><input id="rkey" type="text" placeholder="Clé de lecture (READ_KEY)" value="${esc(k)}" style="flex:1 1 200px"><button id="loadRemote" type="button">Charger depuis Google Sheets</button>${SOURCE==="remote"?'<button id="loadLocal" class="ghost" type="button">Voir cet appareil</button>':""}</div>
+  <p id="rstate" class="note muted"></p></div>`;
+}
+function bindSource(){
+  const b=$("#loadRemote");if(!b)return;
+  b.onclick=async()=>{const k=$("#rkey").value.trim();try{localStorage.setItem("mediacite-treetest-key",k)}catch(e){}
+    $("#rstate").textContent="Chargement…";
+    try{REMOTE=await fetchRemote(k);SOURCE="remote";renderRes()}catch(e){$("#rstate").textContent="Impossible de charger : "+e.message+". Vérifiez la clé et l'URL dans config.js."}};
+  const l=$("#loadLocal");if(l)l.onclick=()=>{SOURCE="local";renderRes()};
+}
+function renderRes(){
+  const list=SOURCE==="remote"&&REMOTE?REMOTE:load();
+  if(!list.length){$("#viewRes").innerHTML=`<h1>Résultats</h1>${sourceBar()}<p class="muted">Aucun participant enregistré sur cet appareil pour l'instant. Faites passer le test depuis l'onglet « Passer le test », ou collez ci-dessous des résultats copiés par un participant.</p>${importBox()}`;bindImport();bindSource();return}
+  const all=list.flatMap(s=>s.res.map(r=>({...fix(r),p:s.p})));
+  const pct=(a,b)=>b?Math.round(a/b*100):0;
+  const avgOf=(rs,k)=>rs.length?rs.reduce((a,r)=>a+r[k],0)/rs.length:0;
+  const tot=all.length,succ=all.filter(r=>r.success).length,dir=all.filter(r=>r.direct).length;
+  const gScore=Math.round(avgOf(all,"score"));
+  const taskStats=TASKS.map(T=>{const rs=all.filter(r=>r.id===T.id);return {T,rs,sc:Math.round(avgOf(rs,"score"))}});
+  const hardest=taskStats.filter(x=>x.rs.length).sort((a,b)=>b.sc-a.sc).slice(0,3);
+  const rows=taskStats.map(({T,rs,sc})=>{const s=rs.filter(r=>r.success).length,d=rs.filter(r=>r.direct).length;
+    const fc={};rs.forEach(r=>fc[r.first]=(fc[r.first]||0)+1);const top=Object.entries(fc).sort((a,b)=>b[1]-a[1]);
+    const ps=pct(s,rs.length),col=ps>=80?"var(--g)":ps>=60?"var(--acc)":"var(--bad)";
+    const [vt,vc]=verdict(sc);
+    return `<tr><td><b>${T.id}</b> ${esc(T.t)}<div class="muted" style="font-size:13px">Attendu : ${esc(T.a.join(" > "))}</div></td>
+    <td class="n">${ps} %<div class="meter"><i style="width:${ps}%;background:${col}"></i></div><span class="muted" style="font-size:12px">direct ${pct(d,rs.length)} %</span></td>
+    <td><b style="color:${vc}">${vt}</b> <span class="muted">(${sc}/100)</span>${lvBar(rs)}</td>
+    <td class="n">${avgOf(rs,"clicks").toFixed(1)}<br><span class="muted" style="font-size:12px">${avgOf(rs,"back").toFixed(1)} retours</span></td>
+    <td class="n">${Math.round(avgOf(rs,"sec"))} s</td>
+    <td>${top.map(([k,v])=>`${esc(k)} <span class="muted">(${v})</span>`).join("<br>")||"-"}</td></tr>`}).join("");
+  const people=list.map(s=>{const rs=s.res.map(fix);const sc=Math.round(avgOf(rs,"score"));const [vt,vc]=verdict(sc);return `<tr><td><b>${esc(s.p)}</b></td><td class="n">${rs.filter(r=>r.success).length}/${rs.length}</td><td><b style="color:${vc}">${vt}</b> <span class="muted">(${sc}/100)</span>${lvBar(rs)}</td><td class="n">${rs.reduce((a,r)=>a+r.clicks,0)}</td><td class="n">${rs.reduce((a,r)=>a+r.sec,0)} s</td></tr>`}).join("");
+  const detail=list.map(s=>s.res.map(fix).slice().sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})).map(r=>`<tr><td>${esc(s.p)}</td><td>${r.id}</td><td><b style="color:${LVC[r.level]}">${r.level}</b><div class="muted" style="font-size:12px">score ${r.score}/100</div></td><td>${esc(r.path||"-")}</td><td>${esc(r.answer)}</td><td class="n">${r.clicks} clics<br>${r.wrong} mauvaise(s)</td><td class="n">${r.sec} s</td></tr>`).join("")).join("");
+  const [gv,gc]=verdict(gScore);
+  $("#viewRes").innerHTML=`<h1>Résultats du tree test</h1>${sourceBar()}
+  <div class="cards"><div class="kpi"><b>${list.length}</b>participants</div><div class="kpi"><b>${pct(succ,tot)} %</b>de succès</div><div class="kpi"><b>${pct(dir,tot)} %</b>de succès directs</div><div class="kpi"><b style="color:${gc}">${gScore}/100</b>difficulté moyenne · ${gv}</div></div>
+  <div class="fiche" style="margin-bottom:22px"><b>Où les participants ont le plus galéré</b><ol style="margin:8px 0 0;padding-left:20px">${hardest.map(x=>`<li><b>${x.T.id}</b> (${x.sc}/100) : ${esc(x.T.t)}</li>`).join("")}</ol>
+  <p class="note muted">Score de difficulté : 0 = trouvé tout de suite, 100 = échec. Il augmente avec les mauvaises rubriques ouvertes, les retours en arrière, les changements de réponse et le temps.</p></div>
+  <h2>Par tâche</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Tâche</th><th>Succès</th><th>Difficulté</th><th>Clics moyens</th><th>Temps moyen</th><th>Premier clic</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="note muted">Niveaux : <b style="color:var(--g)">Facile</b> = trouvé directement en moins de 20 s · <b style="color:var(--acc)">Hésitation</b> = trouvé après un retour, plus de 20 s ou en changeant de réponse · <b style="color:#d9662f">Difficile</b> = trouvé après 2 mauvaises rubriques ou plus, 3 retours ou plus de 45 s · <b style="color:var(--bad)">Échec / Abandon</b>.</p>
+  <h2 style="margin-top:28px">Par participant</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Participant</th><th>Trouvées</th><th>Difficulté</th><th>Clics</th><th>Temps total</th></tr></thead><tbody>${people}</tbody></table></div>
+  <div class="row" style="margin-top:18px"><button id="cpAll" type="button">Copier toutes les réponses (pour Excel)</button><button id="cpSum" class="ghost" type="button">Copier le résumé</button></div>
+  <details><summary>Détail de chaque réponse</summary><div class="scroll"><table class="stack"><thead><tr><th>Participant</th><th>Tâche</th><th>Niveau</th><th>Rubriques ouvertes</th><th>Réponse</th><th>Effort</th><th>Temps</th></tr></thead><tbody>${detail}</tbody></table></div></details>
+  ${importBox()}
+  <details><summary>Effacer les résultats</summary><p class="muted">Supprime tous les participants enregistrés sur cet appareil.</p><button id="clr" class="ghost" type="button" style="border-color:var(--bad);color:var(--bad)">Tout effacer</button></details>`;
+  $("#cpAll").onclick=()=>copy(HEAD+"\n"+list.map(sessionText).join("\n"));
+  $("#cpSum").onclick=()=>copy("Tâche\tSuccès\tDirect\tDifficulté (/100)\tClics moyens\tTemps moyen (s)\tPremier clic le plus fréquent\n"+taskStats.map(({T,rs,sc})=>{const fc={};rs.forEach(r=>fc[r.first]=(fc[r.first]||0)+1);const top=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0];return `${T.id}\t${pct(rs.filter(r=>r.success).length,rs.length)} %\t${pct(rs.filter(r=>r.direct).length,rs.length)} %\t${sc}\t${avgOf(rs,"clicks").toFixed(1)}\t${Math.round(avgOf(rs,"sec"))}\t${top?top[0]:"-"}`}).join("\n"));
+  $("#clr").onclick=()=>{save([]);SOURCE="local";renderRes();toast("Résultats de cet appareil effacés")};
+  bindImport();bindSource();
+}
+function importBox(){return `<details><summary>Ajouter les résultats d'un participant à distance</summary><p class="muted">Collez le texte obtenu avec « Copier mes résultats ».</p><textarea id="imp" rows="5" style="width:100%;font:14px/1.4 monospace;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"></textarea><div class="row" style="margin-top:8px"><button id="impBtn" type="button">Ajouter</button></div></details>`}
+function bindImport(){const b=$("#impBtn");if(!b)return;b.onclick=()=>{
+  const lines=$("#imp").value.trim().split(/\n/).map(l=>l.split("\t")).filter(c=>c.length>=7&&/^T\d/.test(c[1]));
+  if(!lines.length){toast("Format non reconnu");return}
+  const by={};lines.forEach(c=>{const r={id:c[1],success:c[2]==="Succès",direct:c[3]==="Direct",abandon:c[5]==="Je ne sais pas",first:c[4],answer:c[5],path:"",sec:+c[6]||0,clicks:+c[7]||0,back:+c[8]||0,wrong:+c[9]||0,selChanges:c[10]!==undefined?+c[10]:1};r.level=level(r);r.score=score(r);(by[c[0]]=by[c[0]]||[]).push(r)});
+  const list=load();Object.entries(by).forEach(([p,res])=>list.push({p,date:"importé",res}));save(list);renderRes();toast("Participant ajouté")}}
+
+renderIntro();show(location.hash==="#resultats"?"res":"test");flushPending();
+}
+</script>
+</body>
+</html>
